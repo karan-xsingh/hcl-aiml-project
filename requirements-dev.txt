@@ -1,0 +1,9 @@
+-r requirements.txt
+scikit-learn
+tqdm
+pytest
+onnx
+onnxruntime
+fastapi
+uvicorn[standard]
+python-multipart

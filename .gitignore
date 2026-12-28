@@ -1,0 +1,7 @@
+venv/
+data/
+__pycache__/
+*.zip
+.pytest_cache/
+outputs/
+gradcam_output.png
