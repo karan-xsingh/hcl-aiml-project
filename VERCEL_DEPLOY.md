@@ -1,44 +1,41 @@
 # Vercel deployment
 
-This repository keeps the original Streamlit application for local/Streamlit hosting and adds a Vercel-compatible web interface.
+The Vercel deployment uses a lightweight FastAPI + ONNX Runtime backend and a browser dashboard. It retains the trained EfficientNet-B0 weights without shipping the large PyTorch runtime.
 
-## What runs on Vercel
+## One-time model export (run locally)
 
-- Static upload dashboard: `public/index.html`
-- FastAPI serverless inference: `api.py`
-- Existing PyTorch EfficientNet-B0 checkpoint: `models/best_model.pt`
-- Grad-CAM heatmap returned as a base64 PNG
+Install local dependencies, then export the checkpoint:
 
-The Vercel dashboard reproduces the core inspection workflow (multi-image upload, adjustable rejection threshold, OK/DEFECTIVE result, probability, and Grad-CAM visualization). Streamlit itself is not run on Vercel because Streamlit expects a persistent app server/WebSocket session; Vercel serves the equivalent browser UI and FastAPI inference function instead.
+    python -m pip install -r requirements-local.txt
+    python export_onnx.py --checkpoint models/best_model.pt --out models/defect_model.onnx
+    git add models/defect_model.onnx
+    git commit -m "Add ONNX model for Vercel inference"
+    git push origin main
 
-## Deploy
+**Do not skip the ONNX file.** Vercel cannot run prediction until models/defect_model.onnx exists in the repository.
 
-1. In Vercel, import `karan-xsingh/hcl-aiml-project`.
-2. Set the Root Directory to the repository root.
-3. Use the Python framework/runtime auto-detection; do not set a custom Build Command or Output Directory.
-4. Deploy the latest `main` commit.
-5. Test `/health`, then `/ready`, then upload an image on the homepage.
+The class index defaults to 0 (def_front), matching the ImageFolder alphabetical order def_front, ok_front. If your checkpoint uses a different order, set Vercel environment variable DEFECT_CLASS_INDEX accordingly.
 
-## Local development
+## Deploy on Vercel
+1. Import karan-xsingh/hcl-aiml-project.
+2. Set Root Directory to the repository root.
+3. Do not set a custom Build Command or Output Directory.
+4. Deploy the latest main commit.
+5. Test /health, then /ready, then upload a casting photo on the homepage.
 
-For the original Streamlit dashboard:
+The dashboard is served at /; the API exposes /health, /ready, and POST /predict.
 
-```bash
-python -m pip install -r requirements-local.txt
-streamlit run app.py
-```
+## Dashboard features
+- Multi-image JPG/PNG upload
+- Adjustable rejection threshold
+- OK / DEFECTIVE classification and defect probability
+- Visual explanation image using batched occlusion sensitivity
 
-For the Vercel web UI/API locally:
+**Explanation difference:** the original Streamlit application uses Grad-CAM, which requires PyTorch gradients. The lightweight ONNX Vercel version uses an occlusion-sensitivity map instead. It is a different explanation technique and must not be labelled Grad-CAM.
 
-```bash
-python -m pip install -r requirements.txt
-uvicorn api:app --reload
-```
+## Keep the original Streamlit app
+The original app.py remains available for local or Streamlit-hosted use. Install requirements-local.txt and run:
 
-Open `http://127.0.0.1:8000`. The Vercel static homepage is in `public/index.html`; for local API-only testing, use `http://127.0.0.1:8000/docs`.
+    streamlit run app.py
 
-## Important limits
-
-Vercel runs the model on CPU. First inference can be slower because the model is loaded into a serverless instance. The standard Python function bundle limit is 500 MB uncompressed; if Vercel reports a bundle-size error, the next step is to export the checkpoint to ONNX and switch inference to ONNX Runtime rather than trying to include more packages.
-
-The model remains a binary classifier trained on the casting dataset. Grad-CAM is an explanation map, not a validated pixel-level defect segmentation mask. Keep a human inspector in the decision loop.
+Vercel runs CPU inference. The first request can be slower while the ONNX session initializes. Confirm actual bundle size and execution time in Vercel build logs.
