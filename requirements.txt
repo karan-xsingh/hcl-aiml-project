@@ -1,8 +1,8 @@
 --extra-index-url https://download.pytorch.org/whl/cpu
-torch
-torchvision
-streamlit>=1.40
-pandas
-numpy
-pillow
-matplotlib
+torch==2.6.0+cpu
+torchvision==0.21.0+cpu
+fastapi>=0.115,<1
+python-multipart>=0.0.9
+pillow>=10
+numpy<2
+matplotlib>=3.8
