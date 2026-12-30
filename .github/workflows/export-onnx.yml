@@ -1,0 +1,37 @@
+name: Export ONNX model for Vercel
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: true
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install export dependencies
+        run: python -m pip install --upgrade pip && python -m pip install -r requirements-local.txt
+      - name: Export trained checkpoint to ONNX
+        run: python export_onnx.py --checkpoint models/best_model.pt --out models/defect_model.onnx
+      - name: Commit ONNX model
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add models/defect_model.onnx
+          if git diff --cached --quiet; then
+            echo 'ONNX model is already up to date.'
+          else
+            git commit -m 'Add ONNX model for Vercel inference'
+            git push origin HEAD:main
+          fi
