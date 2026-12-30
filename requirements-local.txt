@@ -1,0 +1,8 @@
+-r requirements.txt
+streamlit>=1.40
+pandas
+scikit-learn
+tqdm
+pytest
+onnx
+onnxruntime
