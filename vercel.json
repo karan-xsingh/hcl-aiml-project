@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api.py": {
+      "maxDuration": 60,
+      "excludeFiles": "{app.py,train.py,evaluate.py,analyze.py,compare_models.py,robustness.py,leakage_check.py,export_onnx.py,models_zoo.py,tests/**,data/**,samples/**,docs/**,.github/**,*.md,Dockerfile,.dockerignore,requirements-local.txt,requirements-dev.txt}"
+    }
+  }
+}
